@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Brain Dump</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Brain Dump">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F1F0EC">
+<meta name="robots" content="noindex">
+<script src="move.js" data-keep="bd."></script>
+<script src="suite.js" defer></script>
+<script src="share.js" defer></script>
+<script>
+const THEME_BG = { light: '#F1F0EC', dark: '#151310' };
+function applyTheme(t) {
+  const r = document.documentElement;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (t === 'auto') r.removeAttribute('data-theme');
+  else r.setAttribute('data-theme', t);
+  const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  meta.setAttribute('content', dark ? THEME_BG.dark : THEME_BG.light);
+}
+function savedTheme() { try { return localStorage.getItem('bd.theme') || 'light'; } catch { return 'light'; } }
+applyTheme(savedTheme());
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root {
+  --bg:#F1F0EC; --surface:#FFFFFF; --sunk:#E7E5DF; --ink:#1E1B18; --muted:#676767; --line:#D8D4CC;
+  --accent:#F57C14; --accent-ink:#9A4204; --accent-soft:#FDE3CC; --good:#2E7D4F; --good-soft:#DDEFE3; --bad:#B3261E;
+  --f-display:"Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+  --f-body:"Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) {
+  --bg:#151310; --surface:#201C18; --sunk:#2A2520; --ink:#F0EBE3; --muted:#A3A3A3; --line:#3B342D;
+  --accent:#FF9433; --accent-ink:#FFBD85; --accent-soft:#422712; --good:#7FCB9B; --good-soft:#1D3326; --bad:#FF8A80; color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg:#151310; --surface:#201C18; --sunk:#2A2520; --ink:#F0EBE3; --muted:#A3A3A3; --line:#3B342D;
+  --accent:#FF9433; --accent-ink:#FFBD85; --accent-soft:#422712; --good:#7FCB9B; --good-soft:#1D3326; --bad:#FF8A80; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 17px; line-height: 1.5;
+  -webkit-text-size-adjust: 100%; }
+.wrap { max-width: 620px; margin: 0 auto;
+  padding: calc(24px + env(safe-area-inset-top, 0px)) 16px calc(96px + env(safe-area-inset-bottom, 0px)); }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 800; letter-spacing: .01em; line-height: 1.02; margin: 0; text-transform: uppercase; }
+h1 { font-size: 2.4rem; }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+header p { margin: 4px 0 0; color: var(--muted); }
+button { font: inherit; color: inherit; touch-action: manipulation; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.icon-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--muted); cursor: pointer; }
+
+/* The big button */
+.recorder { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 22px 0 6px; }
+.timer { font-family: var(--f-display); font-weight: 800; font-size: 3.2rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--muted); }
+.recording .timer { color: var(--ink); }
+.rec-btn { position: relative; width: 168px; height: 168px; border-radius: 50%; border: 0; background: var(--accent); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; color: #1E1B18;
+  box-shadow: 0 4px 14px rgba(0,0,0,.22), inset 0 2px 0 rgba(255,255,255,.35), inset 0 -4px 0 rgba(0,0,0,.14); }
+.rec-btn:disabled { opacity: .5; cursor: default; }
+.rec-btn svg { width: 64px; height: 64px; }
+.rec-btn .stop { display: none; width: 54px; height: 54px; border-radius: 10px; background: #1E1B18; }
+.recording .rec-btn .mic { display: none; }
+.recording .rec-btn .stop { display: block; }
+.recording .rec-btn::after { content: ""; position: absolute; inset: -10px; border-radius: 50%; border: 3px solid var(--accent); animation: pulse 1.4s ease-out infinite; }
+@keyframes pulse { from { opacity: .9; transform: scale(.94); } to { opacity: 0; transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .recording .rec-btn::after { animation: none; opacity: .7; } }
+.rec-label { font-weight: 700; min-height: 1.5em; }
+.hint { color: var(--muted); font-size: .9rem; text-align: center; max-width: 34em; margin: 0 auto; min-height: 2.8em; }
+.hint.bad { color: var(--bad); }
+.hint.ok { color: var(--good); }
+
+/* What to talk about: a nudge, not a form */
+.prompts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin: 4px 0 0; padding: 12px 14px; border-radius: 16px;
+  background: var(--surface); border: 1px solid var(--line); list-style: none; }
+.prompts li { position: relative; padding-left: 12px; font-size: .9rem; line-height: 1.3; }
+.prompts li::before { content: ""; position: absolute; left: 0; top: .5em; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+
+.type-btn { display: block; margin: 12px auto 0; min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--accent-ink);
+  font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.type-box { margin-top: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+.type-box textarea { display: block; width: 100%; min-height: 120px; resize: vertical; font: inherit; padding: 10px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--bg); color: var(--ink); }
+.type-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+
+/* What's waiting */
+.waiting { margin-top: 28px; }
+.waiting-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; }
+.waiting h3 { font-size: 1.3rem; color: var(--muted); }
+.sendline { color: var(--muted); font-size: .92rem; margin: 2px 0 10px; min-height: 1.5em; }
+.sendline.warn { color: var(--accent-ink); }
+.sendline.bad { color: var(--bad); }
+.list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.list li + li { border-top: 1px solid var(--line); }
+.item { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; padding: 12px 14px; }
+.item b { display: block; }
+.item small { color: var(--muted); font-size: .88rem; }
+.item small.wait { color: var(--accent-ink); }
+.item small.ok { color: var(--good); }
+.item .text { grid-column: 1 / -1; margin: 0; font-size: .95rem; white-space: pre-wrap; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.item audio { grid-column: 1 / -1; width: 100%; height: 40px; }
+.none { color: var(--muted); margin: 0; padding: 14px; }
+
+dialog { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); padding: 0; width: min(520px, calc(100vw - 24px)); }
+dialog::backdrop { background: rgb(0 0 0 / .45); }
+.dlg { padding: 20px; }
+.dlg-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.dlg-head h2 { margin: 0; font-size: 1.5rem; }
+.set-row { display: flex; justify-content: space-between; align-items: center; gap: 12px 16px; flex-wrap: wrap; padding: 14px 0; }
+.set-row + .set-row { border-top: 1px solid var(--line); }
+.set-row > div:first-child { flex: 1 1 180px; min-width: 0; }
+.set-row .cap { margin: 2px 0 0; color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
+.btn { font-size: .95rem; font-weight: 700; border-radius: 8px; padding: 8px 14px; min-height: 40px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); }
+.btn:disabled { opacity: .6; cursor: default; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #1E1B18; }
+.btn.danger { color: var(--bad); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; background: none; padding: 7px 12px; font-size: .9rem; font-weight: 700; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #1E1B18; }
+.key-form { display: flex; gap: 8px; flex: 1 1 100%; }
+.key-form input { flex: 1; min-width: 0; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+.update { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  display: flex; gap: 12px; align-items: center; padding: 8px 8px 8px 16px; border-radius: 12px;
+  background: var(--ink); color: var(--bg); box-shadow: 0 6px 24px rgb(0 0 0 / .25); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <main>
+    <header>
+      <div>
+        <h1>Brain Dump</h1>
+        <p>Say everything on your mind. Go over it with Claude on your Mac later.</p>
+      </div>
+      <button type="button" class="icon-btn" id="settings-open" aria-label="Settings">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+    </header>
+
+    <div class="recorder" id="recorder">
+      <div class="timer" id="timer">0:00</div>
+      <button type="button" class="rec-btn" id="rec-btn" aria-label="Start recording">
+        <svg class="mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11.5" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>
+        <span class="stop"></span>
+      </button>
+      <div class="rec-label" id="rec-label">Tap to record</div>
+    </div>
+    <p class="hint" id="hint" role="status"></p>
+    <ul class="prompts" aria-label="Things to mention">
+      <li>Things to do</li><li>Dates and plans</li>
+      <li>Who to text or call back</li><li>Bills and deadlines</li>
+      <li>Ideas worth keeping</li><li>What's bugging you</li>
+    </ul>
+
+    <button type="button" class="type-btn" id="type-open">Or type it instead</button>
+    <form class="type-box" id="type-box" hidden autocomplete="off">
+      <textarea id="type-text" placeholder="Anything on your mind…" aria-label="Note"></textarea>
+      <div class="type-foot"><button type="button" class="btn" id="type-cancel">Cancel</button><button type="submit" class="btn primary" id="type-save">Save</button></div>
+    </form>
+
+    <section class="waiting">
+      <div class="waiting-head"><h3 id="waiting-title">Waiting to go over</h3><button type="button" class="btn" id="send-now" hidden>Send now</button></div>
+      <p class="sendline" id="sendline" role="status"></p>
+      <ul class="list" id="items"></ul>
+    </section>
+  </main>
+</div>
+
+<dialog id="settings">
+  <div class="dlg">
+    <div class="dlg-head"><h2>Settings</h2><button type="button" class="icon-btn" id="settings-close" aria-label="Close">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="set-row"><div><b>Appearance</b><p class="cap">Auto follows your device's light or dark setting.</p></div>
+      <div class="seg" role="group" aria-label="Appearance">
+        <button type="button" data-theme-v="light">Light</button><button type="button" data-theme-v="dark">Dark</button><button type="button" data-theme-v="auto">Auto</button>
+      </div></div>
+    <div class="set-row"><div><b>Access key</b><p class="cap" id="key-line"></p></div>
+      <button type="button" class="btn danger" id="key-remove" hidden>Remove</button>
+      <form class="key-form" id="key-form" autocomplete="off">
+        <input type="password" id="key-input" aria-label="Access key" placeholder="Paste your access key" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button type="submit" class="btn primary" id="key-save">Save</button>
+      </form></div>
+    <div class="set-row" data-share><div><b>Share this app</b><p class="cap" data-share-link></p></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn" data-share-copy>Copy link</button><button type="button" class="btn" data-share-send hidden>Share…</button></div></div>
+    <div class="set-row"><div><b>App version</b><p class="cap" id="ver-line"></p></div><button type="button" class="btn" id="set-update">Check for updates</button></div>
+  </div>
+</dialog>
+
+<div class="update" id="update-banner" role="status" hidden><span>A new version is ready.</span><button type="button" class="btn primary" id="update-btn">Update</button></div>
+
+<script>
+'use strict';
+/* Brain Dump: David taps the big button and talks (or types) about whatever's on his mind: to-dos, dates, people to
+   get back to. Each recording or typed note is saved on this device first, then sent to the private project
+   davyrockett/brain-dump-data:
+     dumps/<yyyymmdd-hhmmss>-<tag>__<secs>s.<ext>   a recording
+     dumps/<yyyymmdd-hhmmss>-<tag>__note.txt         a typed note
+   The file name is the only record (the Mac reads it too). On the Mac, /dump transcribes them, goes over every item
+   with David, and deletes the files once they've been gone over. Nothing personal is kept in this public app. */
+
+const REPO = 'davyrockett/brain-dump-data';
+const DIR = 'dumps';
+const $ = (id) => document.getElementById(id);
+function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
+function lsSet(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* blocked */ } }
+function lsJson(k, fallback) { try { return JSON.parse(lsGet(k)) || fallback; } catch { return fallback; } }
+const token = () => lsGet('bd.sync-token');
+
+let remote = lsJson('bd.remote', []);   // [{ name, sha }] files waiting on GitHub (from every device)
+let local = [];                         // recordings and notes kept on this device (IndexedDB)
+let net = 'idle';                       // 'idle' | 'ok' | 'offline' | 'auth' | 'missing' | 'other'
+let listed = false;                     // the GitHub list has been read since the app opened
+
+/* ---------- Kept on this device (IndexedDB) ---------- */
+
+function openDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('brain-dump', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('dumps', { keyPath: 'file' });
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function dbDo(mode, fn) {
+  const db = await openDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('dumps', mode);
+    const req = fn(tx.objectStore('dumps'));
+    tx.oncomplete = () => { db.close(); resolve(req && req.result); };
+    tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+  });
+}
+const dbAll = () => dbDo('readonly', (s) => s.getAll());
+const dbPut = (rec) => dbDo('readwrite', (s) => s.put(rec));
+const dbDel = (file) => dbDo('readwrite', (s) => s.delete(file));
+
+async function loadLocal() {
+  try { local = (await dbAll()) || []; } catch { local = []; }
+}
+
+/* ---------- Talking to GitHub ---------- */
+
+class NetError extends Error { constructor(kind) { super(kind); this.kind = kind; } }
+
+async function gh(path, options = {}) {
+  let res;
+  try {
+    res = await fetch(`https://api.github.com/repos/${REPO}${path}`, {
+      method: options.method || 'GET',
+      body: options.body ? JSON.stringify(options.body) : undefined,
+      cache: 'no-store',
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${token()}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      },
+    });
+  } catch { throw new NetError('offline'); }
+  if (res.status === 401 || res.status === 403) throw new NetError('auth');
+  return res;
+}
+
+async function refresh() {
+  if (!token()) { net = 'idle'; render(); return; }
+  try {
+    const dir = await gh(`/contents/${DIR}`);
+    if (dir.status === 404) {
+      // Nothing waiting (GitHub drops empty folders), or a key that can't see the project: tell them apart.
+      const repo = await gh('');
+      if (!repo.ok) throw new NetError('missing');
+      remote = [];
+    } else if (dir.ok) {
+      remote = (await dir.json()).filter((f) => parseName(f.name)).map((f) => ({ name: f.name, sha: f.sha }));
+    } else throw new NetError('other');
+    lsSet('bd.remote', JSON.stringify(remote));
+    listed = true;
+    net = 'ok';
+    // Sent from here and no longer on GitHub = gone over on the Mac. Make room.
+    const names = new Set(remote.map((f) => f.name));
+    for (const r of local.filter((x) => x.uploaded && !names.has(x.file))) { try { await dbDel(r.file); } catch { /* keep it */ } }
+    local = local.filter((x) => !x.uploaded || names.has(x.file));
+  } catch (e) { net = e.kind || 'other'; }
+  render();
+}
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result).split(',')[1] || '');
+    fr.onerror = () => reject(fr.error);
+    fr.readAsDataURL(blob);
+  });
+}
+
+let sending = false;
+async function sendAll() {
+  if (sending || !token()) { render(); return; }
+  const waiting = local.filter((r) => !r.uploaded).sort((a, b) => a.createdAt - b.createdAt);
+  if (!waiting.length) { render(); return; }
+  sending = true;
+  render();
+  for (const rec of waiting) {
+    try {
+      const res = await gh(`/contents/${DIR}/${rec.file}`, {
+        method: 'PUT',
+        body: { message: rec.text != null ? 'Note' : 'Recording', content: await blobToBase64(rec.blob) },
+      });
+      // 422 = this exact file is already there (an earlier try got through without us hearing back).
+      if (!res.ok && res.status !== 422) throw new NetError(res.status === 404 ? 'missing' : 'other');
+      rec.uploaded = true;
+      await dbPut(rec);
+      const body = res.ok ? await res.json().catch(() => null) : null;
+      remote = remote.filter((f) => f.name !== rec.file).concat({ name: rec.file, sha: body && body.content ? body.content.sha : null });
+      lsSet('bd.remote', JSON.stringify(remote));
+      net = 'ok';
+    } catch (e) { net = e.kind || 'other'; break; }
+    render();
+  }
+  sending = false;
+  render();
+}
+
+/* ---------- The list ---------- */
+
+const NAME = /^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)(?:-[a-z0-9]+)?__(?:(\d+)s\.\w+|note\.txt)$/;
+function parseName(name) {
+  const m = NAME.exec(name);
+  if (!m) return null;
+  return { at: new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]), secs: m[7] ? +m[7] : null, note: !m[7] };
+}
+
+function items() {
+  const out = new Map();
+  for (const f of remote) {
+    const p = parseName(f.name);
+    if (p) out.set(f.name, { file: f.name, sha: f.sha, ...p, uploaded: true, mine: false });
+  }
+  for (const r of local) {
+    const p = parseName(r.file);
+    if (!p) continue;
+    // Sent from here but gone from GitHub: already gone over (cleared on the next refresh).
+    if (r.uploaded && listed && !out.has(r.file)) continue;
+    out.set(r.file, { ...(out.get(r.file) || {}), file: r.file, ...p, uploaded: r.uploaded, mine: true, blob: r.blob, text: r.text });
+  }
+  return [...out.values()].sort((a, b) => b.at - a.at);
+}
+
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function whenLabel(d) {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const day = new Date(d); day.setHours(0, 0, 0, 0);
+  const diff = Math.round((today - day) / 864e5);
+  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  if (diff === 0) return `Today ${time}`;
+  if (diff === 1) return `Yesterday ${time}`;
+  if (diff < 7) return `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${time}`;
+  return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} ${time}`;
+}
+
+const urls = new Map();   // blob URLs, kept so the audio players don't reload on every render
+function blobUrl(file, blob) {
+  if (!urls.has(file)) urls.set(file, URL.createObjectURL(blob));
+  return urls.get(file);
+}
+
+function renderList() {
+  const all = items();
+  const unsent = all.filter((x) => !x.uploaded).length;
+  $('waiting-title').textContent = all.length ? `Waiting to go over (${all.length})` : 'Waiting to go over';
+  const line = $('sendline');
+  line.className = 'sendline';
+  $('send-now').hidden = true;
+  if (!token()) {
+    line.textContent = 'Saved on this device only. Add your access key in Settings to send these to your Mac.';
+    line.classList.add('warn');
+  } else if (sending) {
+    line.textContent = 'Sending…';
+  } else if (unsent) {
+    const why = net === 'offline' ? 'No connection. They’ll send when you’re back online.'
+      : net === 'auth' ? 'GitHub didn’t accept your access key. Check it in Settings.'
+      : net === 'missing' ? 'Your access key can’t reach brain-dump-data. Give it access on GitHub.'
+      : 'Not sent yet.';
+    line.textContent = `${unsent} saved on this device. ${why}`;
+    line.classList.add(net === 'auth' || net === 'missing' ? 'bad' : 'warn');
+    $('send-now').hidden = net === 'auth' || net === 'missing';
+  } else if (net === 'offline' && all.length) {
+    line.textContent = 'Offline. This list may be out of date.';
+  } else if (net === 'auth' || net === 'missing') {
+    line.textContent = net === 'auth' ? 'GitHub didn’t accept your access key. Check it in Settings.'
+      : 'Your access key can’t reach brain-dump-data. Give it access on GitHub.';
+    line.classList.add('bad');
+  } else {
+    line.textContent = all.length ? 'All sent. Say /dump on your Mac to go over them.' : '';
+  }
+
+  const list = $('items');
+  if (!all.length) {
+    const li = el('li');
+    li.append(el('p', 'none', 'Nothing waiting.'));
+    list.replaceChildren(li);
+    return;
+  }
+  list.replaceChildren(...all.map((t) => {
+    const li = el('li', 'item');
+    const info = el('span');
+    const what = t.note ? 'Typed note' : mmss(t.secs || 0);
+    info.append(el('b', '', `${whenLabel(t.at)} · ${what}`),
+      el('small', t.uploaded ? 'ok' : 'wait', t.uploaded ? (t.mine ? 'Sent' : 'Sent from another device') : 'Saved on this device, waiting to send'));
+    const del = el('button', 'btn danger', 'Delete');
+    del.type = 'button';
+    del.addEventListener('click', () => deleteItem(t, del));
+    li.append(info, del);
+    if (t.note && t.text) li.append(el('p', 'text', t.text));
+    else if (!t.note && t.blob) {
+      const audio = el('audio');
+      audio.controls = true;
+      audio.preload = 'none';
+      audio.src = blobUrl(t.file, t.blob);
+      li.append(audio);
+    }
+    return li;
+  }));
+}
+
+async function deleteItem(t, button) {
+  if (!confirm(t.note ? 'Delete this note?' : 'Delete this recording?')) return;
+  button.disabled = true;
+  try {
+    if (t.uploaded) {
+      let sha = t.sha;
+      if (!sha) {
+        const info = await gh(`/contents/${DIR}/${t.file}`);
+        sha = info.ok ? (await info.json()).sha : null;
+      }
+      if (sha) {
+        const res = await gh(`/contents/${DIR}/${t.file}`, { method: 'DELETE', body: { message: 'Delete', sha } });
+        if (!res.ok && res.status !== 404) throw new NetError('other');
+      }
+      remote = remote.filter((f) => f.name !== t.file);
+      lsSet('bd.remote', JSON.stringify(remote));
+    }
+    await dbDel(t.file).catch(() => {});
+    local = local.filter((r) => r.file !== t.file);
+  } catch (e) {
+    setHint(e.kind === 'offline' ? 'No connection. A sent one can only be deleted when you’re online.' : 'Couldn’t delete that just now. Try again.', 'bad');
+    button.disabled = false;
+    return;
+  }
+  render();
+}
+
+function setHint(text, kind) {
+  $('hint').textContent = text || '';
+  $('hint').className = `hint${kind ? ` ${kind}` : ''}`;
+}
+
+/* ---------- Saving ---------- */
+
+function newName(tail) {
+  const now = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  const stamp = `${now.getFullYear()}${p(now.getMonth() + 1)}${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}${p(now.getSeconds())}`;
+  const tag = Math.random().toString(36).slice(2, 6).padEnd(4, '0');   // two devices in the same second
+  return { file: `${stamp}-${tag}__${tail}`, createdAt: now.getTime() };
+}
+
+async function keep(rec) {
+  try {
+    await dbPut(rec);
+  } catch {
+    setHint('This device couldn’t save it (storage is full or blocked). Keep this screen open and check your connection.', 'bad');
+  }
+  local.push(rec);
+  render();
+  sendAll();
+}
+
+/* ---------- Recording ---------- */
+
+let recorder = null, stream = null, chunks = [], startedAt = 0, ticker = 0, wakeLock = null;
+
+async function startRecording() {
+  if (!navigator.mediaDevices || !window.MediaRecorder) { setHint('This browser can’t record sound. Type it instead.', 'bad'); return; }
+  $('rec-btn').disabled = true;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  } catch {
+    $('rec-btn').disabled = false;
+    setHint('The microphone is switched off for this app. Allow it in your browser’s settings (on iPhone: Settings → Safari → Microphone), then try again.', 'bad');
+    return;
+  }
+  const mime = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find((m) => MediaRecorder.isTypeSupported(m));
+  chunks = [];
+  recorder = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 64000 });
+  recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+  recorder.onstop = saveRecording;
+  recorder.start(1000);   // hand over sound every second, so a long ramble survives an interruption
+  startedAt = Date.now();
+  $('recorder').classList.add('recording');
+  $('rec-btn').disabled = false;
+  $('rec-btn').setAttribute('aria-label', 'Stop recording');
+  $('rec-label').textContent = 'Recording. Tap to stop.';
+  setHint('Take your time. Pauses are fine.');
+  ticker = setInterval(() => { $('timer').textContent = mmss((Date.now() - startedAt) / 1000); }, 250);
+  try { wakeLock = await navigator.wakeLock.request('screen'); } catch { wakeLock = null; }
+}
+
+function stopRecording() {
+  if (recorder && recorder.state !== 'inactive') recorder.stop();
+}
+
+async function saveRecording() {
+  const type = (recorder && recorder.mimeType) || (chunks[0] && chunks[0].type) || 'audio/mp4';
+  const secs = Math.round((Date.now() - startedAt) / 1000);
+  clearInterval(ticker);
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  if (wakeLock) { try { wakeLock.release(); } catch { /* gone already */ } }
+  recorder = stream = wakeLock = null;
+  $('recorder').classList.remove('recording');
+  $('rec-btn').setAttribute('aria-label', 'Start recording');
+  $('timer').textContent = '0:00';
+  $('rec-label').textContent = 'Tap to record';
+  const blob = new Blob(chunks, { type });
+  chunks = [];
+  if (secs < 2 || !blob.size) { setHint('That was too short to keep. Tap to record again.', 'bad'); return; }
+  const ext = /mp4|aac|m4a/.test(type) ? 'm4a' : /ogg/.test(type) ? 'ogg' : 'webm';
+  const { file, createdAt } = newName(`${secs}s.${ext}`);
+  setHint('Saved. Record again whenever something else comes up.', 'ok');
+  await keep({ file, createdAt, secs, blob, uploaded: false });
+}
+
+$('rec-btn').addEventListener('click', () => (recorder ? stopRecording() : startRecording()));
+// On a computer, the space bar starts and stops too (unless you're typing).
+document.addEventListener('keydown', (e) => {
+  if (e.code !== 'Space' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+  const t = e.target;
+  if (t.closest && t.closest('textarea, input, button, dialog, audio, [contenteditable]')) return;
+  e.preventDefault();
+  if (recorder) stopRecording(); else startRecording();
+});
+// Leaving the app mid-recording: stop and keep what was said so far.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && recorder) stopRecording();
+  if (document.visibilityState === 'visible') { refresh().then(sendAll); }
+});
+window.addEventListener('online', () => { refresh().then(sendAll); });
+$('send-now').addEventListener('click', sendAll);
+
+/* ---------- Typing instead ---------- */
+
+function closeType(force) {
+  if (!force && $('type-text').value.trim() && !confirm('Discard your changes?')) return;
+  $('type-text').value = '';
+  $('type-box').hidden = true;
+  $('type-open').hidden = false;
+}
+$('type-open').addEventListener('click', () => {
+  $('type-box').hidden = false;
+  $('type-open').hidden = true;
+  $('type-text').focus();
+});
+$('type-cancel').addEventListener('click', () => closeType(false));
+$('type-box').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const text = $('type-text').value.trim();
+  if (!text) { $('type-text').focus(); return; }
+  const { file, createdAt } = newName('note.txt');
+  closeType(true);
+  setHint('Saved.', 'ok');
+  await keep({ file, createdAt, text, blob: new Blob([text + '\n'], { type: 'text/plain' }), uploaded: false });
+});
+// Cmd/Ctrl + Return saves a typed note.
+$('type-text').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $('type-box').requestSubmit(); }
+});
+
+function render() { renderList(); }
+
+/* ---------- Settings: appearance, access key, updates ---------- */
+
+function markTheme() {
+  const cur = savedTheme();
+  document.querySelectorAll('[data-theme-v]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.themeV === cur));
+}
+document.querySelectorAll('[data-theme-v]').forEach((b) => b.addEventListener('click', () => {
+  lsSet('bd.theme', b.dataset.themeV);
+  applyTheme(b.dataset.themeV);
+  markTheme();
+}));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(savedTheme()));
+
+function markKey(message) {
+  const on = Boolean(token());
+  $('key-line').textContent = message || (on ? 'Connected on this device.' : 'Not set on this device. The same key your other apps use.');
+  $('key-remove').hidden = !on;
+  $('key-form').hidden = on;
+}
+$('key-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const value = $('key-input').value.trim();
+  if (!value) { markKey('Paste your access key first.'); return; }
+  $('key-save').disabled = true;
+  markKey('Checking…');
+  lsSet('bd.sync-token', value);
+  await refresh();
+  $('key-save').disabled = false;
+  if (net === 'ok') { $('key-input').value = ''; markKey(); sendAll(); return; }
+  lsSet('bd.sync-token', null);
+  markKey(net === 'offline' ? 'No connection. Try again when you’re online.'
+    : net === 'auth' ? 'GitHub didn’t accept that key (mistyped or expired).'
+    : 'That key can’t reach the brain dump project. Give it access to brain-dump-data on GitHub.');
+  net = 'idle';
+  render();
+});
+$('key-remove').addEventListener('click', () => {
+  if (!confirm('Remove the access key from this device? Anything already sent stays where it is.')) return;
+  lsSet('bd.sync-token', null);
+  remote = []; listed = false;
+  lsSet('bd.remote', null);
+  net = 'idle';
+  markKey();
+  render();
+});
+
+function closeSettings() {
+  if ($('key-input').value.trim() && !confirm('Discard your changes?')) return;
+  $('key-input').value = '';
+  $('settings').close();
+}
+$('settings-open').addEventListener('click', () => {
+  markTheme();
+  markKey();
+  $('ver-line').textContent = `You're on ${window.APP_VERSION}.`;
+  $('set-update').disabled = false;
+  $('settings').showModal();
+});
+$('settings-close').addEventListener('click', closeSettings);
+$('settings').addEventListener('click', (e) => { if (e.target === $('settings')) closeSettings(); });
+$('settings').addEventListener('cancel', (e) => { e.preventDefault(); closeSettings(); });
+$('set-update').addEventListener('click', async () => {
+  const ver = $('ver-line'), ub = $('set-update'), reg = window.SW_REG;
+  if (!reg || !navigator.onLine) { ver.textContent = 'Connect to the internet, then try again.'; return; }
+  ub.disabled = true;
+  ver.textContent = 'Checking…';
+  try { await reg.update(); } catch { /* offline */ }
+  const w = reg.waiting || reg.installing;
+  if (w) {
+    ver.textContent = 'Updating now…';
+    const go = () => w.postMessage('skipWaiting');
+    if (w.state === 'installed') go();
+    else w.addEventListener('statechange', () => { if (w.state === 'installed') go(); });
+  } else {
+    ver.textContent = `You're on the latest version (${window.APP_VERSION}).`;
+    ub.disabled = false;
+  }
+});
+
+/* ---------- Start ---------- */
+
+(async () => {
+  await loadLocal();
+  render();
+  await refresh();
+  sendAll();
+})();
+</script>
+
+<script>
+// Offline support + updates. See sw.js.
+// The version shown in Settings. tools/bump.sh keeps this in step with VERSION in sw.js.
+window.APP_VERSION = 'v1';
+(async () => {
+  if (!('serviceWorker' in navigator)) return;
+  const reg = await navigator.serviceWorker.register('sw.js');
+  window.SW_REG = reg;
+  const banner = document.getElementById('update-banner');
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  const apply = (worker) => worker.postMessage('skipWaiting');
+  // Right after the app opens, updates apply on their own; later on, offer a banner instead.
+  const justOpened = () => performance.now() < 20000;
+  const handle = (worker) => {
+    if (!worker || !navigator.serviceWorker.controller) return;
+    if (justOpened() && !document.querySelector('.recording')) apply(worker);
+    else {
+      banner.hidden = false;
+      document.getElementById('update-btn').onclick = () => apply(worker);
+    }
+  };
+  const watch = (worker) => {
+    if (!worker) return;
+    if (worker.state === 'installed') return handle(worker);
+    worker.addEventListener('statechange', () => { if (worker.state === 'installed') handle(worker); });
+  };
+  handle(reg.waiting);
+  watch(reg.installing);
+  reg.addEventListener('updatefound', () => watch(reg.installing));
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    // Never reload in the middle of a recording or a typed note.
+    const busy = document.querySelector('.recording') || document.getElementById('type-text').value.trim();
+    if (hadController && !reloaded && !busy) { reloaded = true; location.reload(); }
+  });
+  const check = () => { if (navigator.onLine) reg.update().catch(() => {}).then(() => handle(reg.waiting)); };
+  check();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+})();
+</script>
+</body>
+</html>
